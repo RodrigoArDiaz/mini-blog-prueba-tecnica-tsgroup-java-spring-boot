@@ -1,11 +1,13 @@
 package com.rodrigo.miniblogapi.service;
 
 import com.rodrigo.miniblogapi.dto.response.AuthResponse;
+import com.rodrigo.miniblogapi.dto.response.MeResponse;
 import com.rodrigo.miniblogapi.dto.response.UserResponse;
 import com.rodrigo.miniblogapi.entity.User;
 import com.rodrigo.miniblogapi.exception.InvalidCredentialsException;
 import com.rodrigo.miniblogapi.exception.ValidationErrorsException;
 import com.rodrigo.miniblogapi.repository.UserRepository;
+import com.rodrigo.miniblogapi.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,16 @@ public class AuthService {
 		String token = tokenService.createToken(user);
 
 		return new AuthResponse(UserResponse.from(user), token);
+	}
+
+	@Transactional
+	public void logout(AuthenticatedUser authenticatedUser) {
+		tokenService.revokeToken(authenticatedUser.accessToken());
+	}
+
+	@Transactional(readOnly = true)
+	public MeResponse me(AuthenticatedUser authenticatedUser) {
+		return new MeResponse(UserResponse.from(authenticatedUser.user()));
 	}
 
 }

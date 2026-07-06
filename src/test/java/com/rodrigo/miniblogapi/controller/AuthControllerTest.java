@@ -1,6 +1,7 @@
 package com.rodrigo.miniblogapi.controller;
 
 import com.rodrigo.miniblogapi.entity.User;
+import com.rodrigo.miniblogapi.repository.PersonalAccessTokenRepository;
 import com.rodrigo.miniblogapi.repository.UserRepository;
 import com.rodrigo.miniblogapi.support.ProblemTypes;
 import com.rodrigo.miniblogapi.validation.StrongPassword;
@@ -12,10 +13,11 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +36,9 @@ class AuthControllerTest {
 
 	@Autowired
 	private UserRepository userRepository;
+
+	@Autowired
+	private PersonalAccessTokenRepository tokenRepository;
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
@@ -141,6 +146,63 @@ class AuthControllerTest {
 				.andExpect(status().isUnprocessableEntity())
 				.andExpect(content().contentType("application/problem+json"))
 				.andExpect(jsonPath("$.type").value("http://localhost:8000/problems/" + ProblemTypes.VALIDATION));
+	}
+
+	@Test
+	void userCanLogoutAndTokenIsRevoked() throws Exception {
+		String token = registerAndGetToken("logout@example.com");
+
+		org.junit.jupiter.api.Assertions.assertEquals(1, tokenRepository.count());
+
+		mockMvc.perform(post("/api/logout")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isNoContent());
+
+		org.junit.jupiter.api.Assertions.assertEquals(0, tokenRepository.count());
+
+		mockMvc.perform(get("/api/me")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentType("application/problem+json"))
+				.andExpect(jsonPath("$.type").value("http://localhost:8000/problems/" + ProblemTypes.UNAUTHORIZED))
+				.andExpect(jsonPath("$.detail").value("Unauthenticated."));
+	}
+
+	@Test
+	void authenticatedUserCanAccessMe() throws Exception {
+		String token = registerAndGetToken("me@example.com");
+
+		mockMvc.perform(get("/api/me")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(content().contentType(MediaType.APPLICATION_JSON))
+				.andExpect(jsonPath("$.data.user.email").value("me@example.com"));
+	}
+
+	@Test
+	void meWithoutTokenReturnsUnauthorized() throws Exception {
+		mockMvc.perform(get("/api/me"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentType("application/problem+json"))
+				.andExpect(jsonPath("$.type").value("http://localhost:8000/problems/" + ProblemTypes.UNAUTHORIZED))
+				.andExpect(jsonPath("$.detail").value("Unauthenticated."));
+	}
+
+	private String registerAndGetToken(String email) throws Exception {
+		MvcResult result = mockMvc.perform(post("/api/register")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "name": "Test User",
+								  "email": "%s",
+								  "password": "%s",
+								  "password_confirmation": "%s"
+								}
+								""".formatted(email, VALID_PASSWORD, VALID_PASSWORD)))
+				.andExpect(status().isCreated())
+				.andReturn();
+
+		return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.data.token");
 	}
 
 	private void createUser(String email, String rawPassword) {

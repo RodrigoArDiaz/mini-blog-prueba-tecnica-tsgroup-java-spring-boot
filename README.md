@@ -63,6 +63,14 @@ curl -s -X POST http://localhost:8080/api/register \
 curl -s -X POST http://localhost:8080/api/login \
   -H "Content-Type: application/json" \
   -d '{"email":"jane@example.com","password":"Password1@"}'
+
+# Usuario autenticado (requiere Bearer token)
+curl -s http://localhost:8080/api/me \
+  -H "Authorization: Bearer 1|tu-token-aqui"
+
+# Logout (revoca el token actual)
+curl -s -X POST http://localhost:8080/api/logout \
+  -H "Authorization: Bearer 1|tu-token-aqui"
 ```
 
 Respuesta exitosa:
@@ -102,4 +110,5 @@ Migraciones Flyway en `src/main/resources/db/migration/`:
 - [x] Migraciones Flyway
 - [x] `GET /health`
 - [x] `POST /api/register` y `POST /api/login` (Sanctum-like)
+- [x] `POST /api/logout` y `GET /api/me` (rutas protegidas)
 - [ ] Endpoints de posts (pendiente)
