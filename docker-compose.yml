@@ -25,9 +25,20 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-miniblog}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-miniblog}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-miniblog}
+      APP_URL: ${APP_URL:-http://localhost:8000}
     depends_on:
       db:
         condition: service_healthy
 
+  test:
+    profiles:
+      - test
+    build:
+      context: .
+      target: test
+    volumes:
+      - maven_cache:/root/.m2
+
 volumes:
   postgres_data:
+  maven_cache:

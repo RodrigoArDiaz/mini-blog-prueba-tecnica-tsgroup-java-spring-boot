@@ -1,40 +1,58 @@
-# mini-blog-api
+# Mini Blog (Prueba Técnica) - Requisito opcional
 
-API REST en **Java + Spring Boot** para el mini-blog de la prueba técnica. Implementación complementaria al proyecto principal en Laravel.
+API REST en **Java + Spring Boot** para el mini-blog de la prueba técnica. Implementación complementaria al proyecto principal en Laravel https://github.com/RodrigoArDiaz/mini-blog-prueba-tecnica-tsgroup. 
+Ver [endpoints implementados](#endpoints).
+
+## Stack
+
+- Java 21
+- Spring Boot 4.1
+- Spring Data JPA
+- Spring Security + personal access tokens (Sanctum-compatible)
+- Flyway (migraciones de esquema)
+- PostgreSQL 16
+- Maven
 
 ## Requisitos
 
 - [Docker](https://docs.docker.com/get-docker/) y Docker Compose
 - Java 21 (solo si querés correr la app o los tests fuera de Docker)
 
+
 ## Levantar el proyecto
 
 Desde un clone limpio:
 
-```bash
-git clone <url-del-repo>
-cd mini-blog-api
+1. Clonar el repositorio e ingresar al directorio:
+   ```bash
+   git clone <url-del-repo>
+   cd mini-blog-api
+   ```
 
-cp .env.example .env   # opcional: personalizar credenciales y puertos
+2. Copiar variables de entorno:
+   ```bash
+   cp .env.example .env
+   ```
+   (Opcional) Personalizar credenciales o puertos
 
-docker compose up --build
-```
+3. Levantar la app y PostgreSQL:
+   ```bash
+   docker compose up --build
+   ```
 
-La API queda disponible en `http://localhost:8080`.
+4. La API queda disponible en `http://localhost:8080`.
 
-Verificar que la app responde:
+### Detener los servicios
 
-```bash
-curl -s http://localhost:8080/health
-# {"status":"ok"}
-```
+5. Detener contenedores (conserva los datos de PostgreSQL):
+   ```bash
+   docker compose down
+   ```
 
-Para detener los servicios:
-
-```bash
-docker compose down        # conserva los datos de PostgreSQL
-docker compose down -v     # elimina también el volumen de la base
-```
+6. Detener contenedores y eliminar el volumen de la base:
+   ```bash
+   docker compose down -v
+   ```
 
 ## Variables de entorno
 
@@ -44,52 +62,45 @@ docker compose down -v     # elimina también el volumen de la base
 | `POSTGRES_USER` | `miniblog` | Usuario de PostgreSQL |
 | `POSTGRES_PASSWORD` | `miniblog` | Contraseña de PostgreSQL |
 | `POSTGRES_PORT` | `5432` | Puerto expuesto de PostgreSQL |
-| `APP_PORT` | `8080` | Puerto expuesto de la API |
+| `APP_PORT` | `8000` | Puerto expuesto de la API |
+| `APP_URL` | `http://localhost:8000` | Base URL para `type` en errores RFC 9457 |
 
-Copiá `.env.example` a `.env` para sobreescribir los valores por defecto. El archivo `.env` no se commitea.
+## Endpoints
 
-## Desarrollo local (sin Docker para la app)
+Endpoints de autenticación (compatibles con API desarrollada en Laravel):
 
 ```bash
-docker compose up db -d
-./mvnw spring-boot:run
+# Registro
+curl -s -X POST http://localhost:8000/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Jane Doe","email":"jane@example.com","password":"Password1@","password_confirmation":"Password1@"}'
+
+# Login
+curl -s -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"Password1@"}'
+
+# Usuario autenticado (requiere Bearer token)
+curl -s http://localhost:8000/api/me \
+  -H "Authorization: Bearer 1|tu-token-aqui"
+
+# Logout (revoca el token actual)
+curl -s -X POST http://localhost:8000/api/logout \
+  -H "Authorization: Bearer 1|tu-token-aqui"
 ```
 
-Spring Boot usa por defecto `jdbc:postgresql://localhost:5432/miniblog` con las credenciales de `.env.example`.
+Adicionalmente, para tests manuales, se puede utilizar la misma colección de Postman documentada en API de Laravel https://github.com/RodrigoArDiaz/mini-blog-prueba-tecnica-tsgroup/blob/develop/public/docs/collection.json
 
 ## Tests
 
-Los tests usan H2 en memoria (perfil `test`) y no requieren PostgreSQL:
+Los tests usan H2 en memoria (perfil `test`) y no requieren PostgreSQL ni Java instalado localmente:
 
 ```bash
-./mvnw test
+docker compose --profile test run --rm test
 ```
 
-## Stack
+Para reconstruir la imagen de test tras cambiar dependencias:
 
-- Java 21
-- Spring Boot 4.1
-- Spring Data JPA
-- Flyway (migraciones de esquema)
-- PostgreSQL 16
-- Maven
-
-## Base de datos
-
-Las tablas se crean con **Flyway** al arrancar la app. Migraciones en `src/main/resources/db/migration/`:
-
-| Migración | Tabla | Columnas (alineadas con Laravel) |
-|-----------|-------|----------------------------------|
-| `V1__create_users_table.sql` | `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at` |
-| `V2__create_posts_table.sql` | `posts` | `id`, `user_id`, `title`, `body`, `created_at`, `updated_at` |
-
-Hibernate está en modo `validate` (no modifica el esquema; Flyway es la fuente de verdad).
-
-## Estado actual
-
-- [x] Docker Compose (app + PostgreSQL)
-- [x] Configuración de base de datos
-- [x] Migraciones Flyway (`users`, `posts`)
-- [x] Test de contexto de Spring Boot
-- [x] `GET /health` — chequeo básico de la API
-- [ ] Endpoints de la API (pendiente)
+```bash
+docker compose --profile test run --rm --build test
+```
