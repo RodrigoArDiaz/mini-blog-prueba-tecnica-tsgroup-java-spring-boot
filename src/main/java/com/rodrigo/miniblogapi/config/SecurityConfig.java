@@ -35,7 +35,7 @@ public class SecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/health", "/api/register", "/api/login").permitAll()
+						.requestMatchers("/api/register", "/api/login").permitAll()
 						.anyRequest().authenticated()
 				)
 				.exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
