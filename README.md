@@ -70,13 +70,26 @@ Los tests usan H2 en memoria (perfil `test`) y no requieren PostgreSQL:
 - Java 21
 - Spring Boot 4.1
 - Spring Data JPA
+- Flyway (migraciones de esquema)
 - PostgreSQL 16
 - Maven
+
+## Base de datos
+
+Las tablas se crean con **Flyway** al arrancar la app. Migraciones en `src/main/resources/db/migration/`:
+
+| Migración | Tabla | Columnas (alineadas con Laravel) |
+|-----------|-------|----------------------------------|
+| `V1__create_users_table.sql` | `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at` |
+| `V2__create_posts_table.sql` | `posts` | `id`, `user_id`, `title`, `body`, `created_at`, `updated_at` |
+
+Hibernate está en modo `validate` (no modifica el esquema; Flyway es la fuente de verdad).
 
 ## Estado actual
 
 - [x] Docker Compose (app + PostgreSQL)
 - [x] Configuración de base de datos
+- [x] Migraciones Flyway (`users`, `posts`)
 - [x] Test de contexto de Spring Boot
 - [x] `GET /health` — chequeo básico de la API
 - [ ] Endpoints de la API (pendiente)
